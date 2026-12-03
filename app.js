@@ -24,25 +24,37 @@ function toast(msg, type = 'ok') {
   const t = $('#toast'); t.textContent = msg; t.className = 'show ' + type;
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', 3800);
 }
+const normDigits = s => String(s).replace(/[০-৯]/g, x => '০১২৩৪৫৬৭৮৯'.indexOf(x)).trim();
+
+/* ভারতীয় নম্বর: সবসময় ১০ ডিজিটে নিয়ে আসে (+91 / 91 / 0 সরিয়ে) */
 function normMobile(m) {
-  let d = String(m || '').replace(/[০-৯]/g, x => '০১২৩৪৫৬৭৮৯'.indexOf(x)).replace(/\D/g, '');
-  if (d.startsWith('880')) d = d.slice(2);
-  if (d.length === 10 && d[0] === '1') d = '0' + d;
+  let d = normDigits(m || '').replace(/\D/g, '');
+  if (d.length === 14 && d.startsWith('0091')) d = d.slice(4);
+  else if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  else if (d.length === 11 && d[0] === '0') d = d.slice(1);
   return d;
 }
-const validMobile = m => /^01[3-9]\d{8}$/.test(m);
+const validMobile = m => /^[6-9]\d{9}$/.test(m);
+
 const badge = s => `<span class="badge ${ST_CLASS[s] || 'st-n'}">${esc(s || 'জমা হয়েছে')}</span>`;
 const isAll = () => S.user && (S.user.role === 'admin' || S.user.role === 'officer');
 const canEnter = () => S.user && (S.user.role === 'agency' || S.user.role === 'meter_reader');
 
 async function api(action, data = {}, quiet = false) {
+  if (CONFIG.API_URL.indexOf('script.google.com') < 0) throw new Error('app.js-এ API_URL বসানো হয়নি');
   if (!quiet) document.body.classList.add('busy');
   try {
-    const res = await fetch(CONFIG.API_URL, {
-      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, token: S.token, ...data })
-    });
-    const j = await res.json();
+    let res;
+    try {
+      res = await fetch(CONFIG.API_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, token: S.token, ...data })
+      });
+    } catch (netErr) {
+      throw new Error('সার্ভারে সংযোগ হয়নি। Apps Script-এ কোড/Deploy (New version) ও Access "Anyone" ঠিক আছে কিনা দেখুন');
+    }
+    let j;
+    try { j = await res.json(); } catch (pe) { throw new Error('সার্ভারের উত্তর বোঝা যায়নি। Apps Script নতুন ভার্সনে Deploy করুন'); }
     if (!j.ok) {
       if (j.code === 'AUTH') { doLogout(true); throw new Error('সেশন শেষ হয়েছে, আবার লগইন করুন'); }
       throw new Error(j.error || 'সমস্যা হয়েছে');
@@ -101,12 +113,12 @@ function render() {
 }
 function updateFooter() {
   const el = $('#upd');
-  if (el && S.loadedAt) el.textContent = '• আপডেট: ' + S.loadedAt.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+  if (el && S.loadedAt) el.textContent = '• আপডেট: ' + S.loadedAt.toLocaleTimeString('bn-IN', { hour: '2-digit', minute: '2-digit' });
 }
 function loginView() {
   return `<div class="login"><div style="font-size:54px">📱</div><h1>মোবাইল নং আপডেট</h1>
   <div class="muted">লগইন করুন</div>
-  <form id="lf"><label>মোবাইল নং</label><input id="lm" inputmode="numeric" placeholder="01XXXXXXXXX" autocomplete="username">
+  <form id="lf"><label>মোবাইল নং</label><input id="lm" inputmode="numeric" placeholder="98XXXXXXXX (১০ ডিজিট)" autocomplete="username">
   <label>পাসওয়ার্ড</label><input id="lp" type="password" autocomplete="current-password">
   <button class="btn">লগইন</button></form>
   <p class="muted">পাসওয়ার্ড ভুলে গেলে এডমিনের সাথে যোগাযোগ করুন</p></div>`;
@@ -160,7 +172,6 @@ function renderResults() {
   box.innerHTML = total ? list.map(m => `<div class="item" data-act="pick" data-id="${esc(m.id)}"><div><b>${esc(m.id)}</b><br><small>${esc(m.name)}</small></div><span>›</span></div>`).join('') +
     (total > 30 ? `<p class="muted">আরও ${total - 30}টি আছে, আইডি আরও লিখুন</p>` : '') : '<p class="muted">কোনো গ্রাহক পাওয়া যায়নি</p>';
 }
-const normDigits = s => String(s).replace(/[০-৯]/g, x => '০১২৩৪৫৬৭৮৯'.indexOf(x)).trim();
 
 async function pick(id) {
   S.selected = id; S.showForm = false; S.entryInfo = undefined;
@@ -204,7 +215,7 @@ function renderDetail() {
 async function saveNew() {
   const m = S.masterMap.get(S.selected);
   const a = normMobile($('#nm1').value), b = normMobile($('#nm2').value);
-  if (!validMobile(a)) return toast('সঠিক ১১ ডিজিটের মোবাইল নং দিন (01XXXXXXXXX)', 'err');
+  if (!validMobile(a)) return toast('সঠিক ১০ ডিজিটের মোবাইল নং দিন (যেমন 9876543210)', 'err');
   if (a !== b) return toast('দুটি নম্বর মিলছে না', 'err');
   if (a === normMobile(m.mobile)) return toast('নতুন নম্বরটি বর্তমান নম্বরের সাথে মিলে গেছে, সেভ করা যাবে না', 'err');
   if (!confirm(`নতুন নম্বর: ${a}\nএকবার সংরক্ষণ করলে এডমিন ছাড়া পরিবর্তন করা যাবে না। নিশ্চিত?`)) return;
@@ -260,7 +271,7 @@ function adminEdit(cid) {
 }
 async function adminSave(cid) {
   const nm = normMobile($('#am').value);
-  if (!validMobile(nm)) return toast('সঠিক ১১ ডিজিটের মোবাইল নং দিন', 'err');
+  if (!validMobile(nm)) return toast('সঠিক ১০ ডিজিটের মোবাইল নং দিন', 'err');
   try {
     await api('adminSaveEntry', { consumerId: cid, newMobile: nm, status: $('#as').value });
     closeModal(); toast('আপডেট হয়েছে ✔');
@@ -299,7 +310,7 @@ function userModal(u) {
   const n = !u;
   modal(`<h3>${n ? 'নতুন ইউজার' : 'ইউজার এডিট'}</h3>
   <label>নাম</label><input id="fn" value="${esc(u ? u.name : '')}">
-  <label>মোবাইল নং</label><input id="fm" inputmode="numeric" value="${esc(u ? u.mobile : '')}" ${n ? '' : 'disabled'}>
+  <label>মোবাইল নং (১০ ডিজিট)</label><input id="fm" inputmode="numeric" placeholder="98XXXXXXXX" value="${esc(u ? u.mobile : '')}" ${n ? '' : 'disabled'}>
   <label>রোল</label><select id="fr">${Object.keys(ROLE_BN).map(r => `<option value="${r}" ${u && u.role === r ? 'selected' : ''}>${ROLE_BN[r]}</option>`).join('')}</select>
   ${n ? '<label>পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label><input id="fp" type="text">' : ''}
   <label>স্ট্যাটাস</label><select id="fa"><option value="1">সক্রিয়</option><option value="0" ${u && !u.active ? 'selected' : ''}>নিষ্ক্রিয়</option></select>
