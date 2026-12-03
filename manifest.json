@@ -1,0 +1,9 @@
+{
+  "name": "Katiahat CCC – Mobile No Update",
+  "short_name": "Mobile Update",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#eef3fa",
+  "theme_color": "#0f4c98",
+  "icons": [{ "src": "logo.png", "sizes": "512x512", "type": "image/png" }]
+}
