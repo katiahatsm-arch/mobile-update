@@ -1,28 +1,76 @@
 /* ===== কনফিগ ===== */
 const CONFIG = {
   CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQiiIF--V0XK3F4_6m8VWC3v2KbxtRqJiuhFVQT7R6YVsqcuY6aK-_4QWPQYAdRBCL3H6fGRsxW_mLd/pub?gid=0&single=true&output=csv',
-  API_URL: 'https://script.google.com/macros/s/AKfycbwtCPjjfYZtD-SeQG1btizRbU8F08hVzRpe2SOQeur6s0tlRfsULhg1pZ1_MY-H5rR1/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbyMByX74kxhXzY0j4aR9sG66O5DWqTXxg1LOKOY1ELAGgrFEhso92VqTG3OvvJOkmvGtw/exec',
   REFRESH_MS: 120000 // প্রতি ২ মিনিটে অটো রিফ্রেশ
 };
 const STATUSES = ['Request Progress', 'Approved', 'Server Problem'];
 const ST_CLASS = { 'Request Progress': 'st-0', 'Approved': 'st-1', 'Server Problem': 'st-2' };
-const ROLE_BN = { admin: 'এডমিন', officer: 'অফিসার', agency: 'এজেন্সি', meter_reader: 'মিটার রিডার' };
-const ROLE_DASH = { admin: 'এডমিন ড্যাশবোর্ড', officer: 'অফিসার ড্যাশবোর্ড', agency: 'এজেন্সি ড্যাশবোর্ড', meter_reader: 'মিটার রিডার ড্যাশবোর্ড' };
+/* হোম সর্ট অর্ডার: Request Progress → Server Problem → Approved */
+const ST_ORDER = { 'Request Progress': 0, 'Server Problem': 1, 'Approved': 2 };
+
+/* ===== ভাষা (English / Bengali) ===== */
+const I18N = {
+  bn: {
+    appName: 'মোবাইল নং আপডেট', login: 'লগইন', mobile: 'মোবাইল নং', password: 'পাসওয়ার্ড',
+    mobilePh: '98XXXXXXXX (১০ ডিজিট)', forgotPw: 'পাসওয়ার্ড ভুলে গেলে এডমিনের সাথে যোগাযোগ করুন',
+    dash: { admin: 'এডমিন ড্যাশবোর্ড', officer: 'অফিসার ড্যাশবোর্ড', agency: 'এজেন্সি ড্যাশবোর্ড', meter_reader: 'মিটার রিডার ড্যাশবোর্ড' },
+    role: { admin: 'এডমিন', officer: 'অফিসার', agency: 'এজেন্সি', meter_reader: 'মিটার রিডার' },
+    tabEntries: 'এন্ট্রি', tabSearch: 'সার্চ', tabUsers: 'ইউজার', tabReport: 'রিপোর্ট', tabPw: 'পাসওয়ার্ড', logout: 'লগআউট',
+    allEntries: 'সব এন্ট্রি', myEntries: 'আমার এন্ট্রি', searchConsumer: 'গ্রাহক অনুসন্ধান করুন (Search Consumer)',
+    searchPh: 'কনজিউমার আইডি লিখুন (Consumer ID)...', users: 'ইউজার ব্যবস্থাপনা', report: 'রিপোর্ট',
+    changePwT: 'পাসওয়ার্ড পরিবর্তন', oldPw: 'পুরনো পাসওয়ার্ড', newPw: 'নতুন পাসওয়ার্ড', newPw2: 'নতুন পাসওয়ার্ড (আবার)',
+    consumerId: 'কনজিউমার আইডি', name: 'নাম', mobileNoL: 'মোবাইল নং (Mobile No.)', newMobileL: 'নতুন মোবাইল নং',
+    status: 'স্ট্যাটাস', enteredBy: 'এন্ট্রি করেছেন', save: 'সংরক্ষণ করুন (Save)', cancel: 'বাতিল করুন (Cancel)',
+    edit: 'এডিট', del: 'ডিলিট', resetPw: '🔑 নতুন পাসওয়ার্ড', newUser: '＋ নতুন ইউজার', userEdit: 'ইউজার এডিট',
+    roleL: 'রোল', active: 'সক্রিয়', inactive: 'নিষ্ক্রিয়', statusL: 'স্ট্যাটাস', all: 'সব',
+    total: 'মোট', noEntries: 'কোনো এন্ট্রি নেই', loading: 'লোড হচ্ছে...', updated: 'আপডেট',
+    searchPhList: 'আইডি / নাম / মোবাইল দিয়ে খুঁজুন', searchPhUser: 'নাম বা মোবাইল দিয়ে খুঁজুন',
+    oldL: 'পুরনো', newL: 'নতুন', setEntry: '✏ এডিট / স্ট্যাটাস', setStatus: '🛠 স্ট্যাটাস সেট করুন',
+    editEntry: 'এন্ট্রি সেট / এডিট', currentNo: 'বর্তমান নম্বর', adminUserDetails: 'ইউজার তথ্য ও আপডেট সংখ্যা',
+    updates: 'আপডেট', approved: 'Approved', serverProblem: 'Server Problem', requestProgress: 'Request Progress',
+    dataSrc: 'মাস্টার ডেটা সোর্স: Google Sheet 📗', back: '← তালিকায় ফিরুন', details: 'গ্রাহকের তথ্য (Consumer Details)',
+    submit: 'লগইন', lang: 'EN'
+  },
+  en: {
+    appName: 'Mobile No Update', login: 'Login', mobile: 'Mobile No', password: 'Password',
+    mobilePh: '98XXXXXXXX (10 digits)', forgotPw: 'Forgot password? Contact admin',
+    dash: { admin: 'Admin Dashboard', officer: 'Officer Dashboard', agency: 'Agency Dashboard', meter_reader: 'Meter Reader Dashboard' },
+    role: { admin: 'Admin', officer: 'Officer', agency: 'Agency', meter_reader: 'Meter Reader' },
+    tabEntries: 'Entries', tabSearch: 'Search', tabUsers: 'Users', tabReport: 'Report', tabPw: 'Password', logout: 'Logout',
+    allEntries: 'All Entries', myEntries: 'My Entries', searchConsumer: 'Search Consumer',
+    searchPh: 'Enter Consumer ID...', users: 'User Management', report: 'Report',
+    changePwT: 'Change Password', oldPw: 'Old Password', newPw: 'New Password', newPw2: 'New Password (again)',
+    consumerId: 'Consumer ID', name: 'Name', mobileNoL: 'Mobile No.', newMobileL: 'New Mobile No',
+    status: 'Status', enteredBy: 'Entered by', save: 'Save', cancel: 'Cancel',
+    edit: 'Edit', del: 'Delete', resetPw: '🔑 Reset Password', newUser: '＋ New User', userEdit: 'Edit User',
+    roleL: 'Role', active: 'Active', inactive: 'Inactive', statusL: 'Status', all: 'All',
+    total: 'Total', noEntries: 'No entries', loading: 'Loading...', updated: 'Updated',
+    searchPhList: 'Search by ID / name / mobile', searchPhUser: 'Search by name or mobile',
+    oldL: 'Old', newL: 'New', setEntry: '✏ Edit / Status', setStatus: '🛠 Set Status',
+    editEntry: 'Set / Edit Entry', currentNo: 'Current No', adminUserDetails: 'User Details & Update Counts',
+    updates: 'Updates', approved: 'Approved', serverProblem: 'Server Problem', requestProgress: 'Request Progress',
+    dataSrc: 'Master data source: Google Sheet 📗', back: '← Back to list', details: 'Consumer Details',
+    submit: 'Login', lang: 'বাংলা'
+  }
+};
 
 const S = {
   token: localStorage.getItem('token'), user: null,
+  lang: localStorage.getItem('lang') || 'bn',
   master: [], masterMap: new Map(), loadedAt: null,
-  view: 'home', menu: false,
+  view: 'entries',
   query: '', selected: null, entryInfo: undefined, showForm: false,
-  entries: null, users: null, filter: '', eq: ''
+  entries: null, users: null, filter: '', eq: '', uq: '', rq: ''
 };
+const t = k => (I18N[S.lang] && I18N[S.lang][k]) || I18N.bn[k] || k;
 
 /* ===== ছোট হেল্পার ===== */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(msg, type = 'ok') {
-  const t = $('#toast'); t.textContent = msg; t.className = 'show ' + type;
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', 3800);
+  const el = $('#toast'); el.textContent = msg; el.className = 'show ' + type;
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.className = '', 3800);
 }
 const normDigits = s => String(s).replace(/[০-৯]/g, x => '০১২৩৪৫৬৭৮৯'.indexOf(x)).trim();
 
@@ -93,8 +141,9 @@ async function autoRefresh(manual) {
   try {
     await loadMaster();
     if (S.user) {
-      if (S.view === 'home') { renderResults(); renderDetail(); }
+      if (S.view === 'search') { renderResults(); renderDetail(); }
       if (S.view === 'entries' && S.entries) await loadEntries(true);
+      if (S.view === 'report' && S.entries) renderReport();
       updateFooter();
     }
     if (manual) toast('ডেটা আপডেট হয়েছে');
@@ -103,57 +152,61 @@ async function autoRefresh(manual) {
 
 /* ===== রেন্ডার ===== */
 function render() {
+  document.documentElement.lang = S.lang;
+  document.title = t('appName');
   if (!S.user) { $('#app').innerHTML = loginView(); return; }
-  $('#app').innerHTML = headerHTML() + '<main>' + viewHTML() + '</main>' +
-    `<footer>মাস্টার ডেটা সোর্স: Google Sheet 📗 <span id="upd"></span> <button data-act="refresh" title="রিফ্রেশ">🔄</button></footer>`;
+  $('#app').innerHTML = headerHTML() + tabsHTML() + '<main>' + viewHTML() + '</main>' +
+    `<footer>${t('dataSrc')} <span id="upd"></span> <button data-act="refresh" title="Refresh">🔄</button></footer>`;
   updateFooter();
-  if (S.view === 'home') bindHome();
+  if (S.view === 'search') bindHome();
   if (S.view === 'entries') renderEntries();
   if (S.view === 'users') renderUsers();
+  if (S.view === 'report') renderReport();
 }
 function updateFooter() {
   const el = $('#upd');
-  if (el && S.loadedAt) el.textContent = '• আপডেট: ' + S.loadedAt.toLocaleTimeString('bn-IN', { hour: '2-digit', minute: '2-digit' });
+  if (el && S.loadedAt) el.textContent = '• ' + t('updated') + ': ' + S.loadedAt.toLocaleTimeString(S.lang === 'bn' ? 'bn-IN' : 'en-IN', { hour: '2-digit', minute: '2-digit' });
 }
 function loginView() {
-  return `<div class="login"><div style="font-size:54px">📱</div><h1>মোবাইল নং আপডেট</h1>
-  <div class="muted">লগইন করুন</div>
-  <form id="lf"><label>মোবাইল নং</label><input id="lm" inputmode="numeric" placeholder="98XXXXXXXX (১০ ডিজিট)" autocomplete="username">
-  <label>পাসওয়ার্ড</label><input id="lp" type="password" autocomplete="current-password">
-  <button class="btn">লগইন</button></form>
-  <p class="muted">পাসওয়ার্ড ভুলে গেলে এডমিনের সাথে যোগাযোগ করুন</p></div>`;
+  return `<div class="login"><img src="logo.png" alt="logo">
+  <h1>${t('appName')}</h1><div class="muted">${t('login')}</div>
+  <form id="lf"><label>${t('mobile')}</label><input id="lm" inputmode="numeric" placeholder="${t('mobilePh')}" autocomplete="username">
+  <label>${t('password')}</label><input id="lp" type="password" autocomplete="current-password">
+  <button class="btn">${t('submit')}</button></form>
+  <p class="muted">${t('forgotPw')}</p></div>`;
 }
-function menuItems() {
-  const a = [['home', '🔍 গ্রাহক অনুসন্ধান'], ['entries', isAll() ? '📋 সব এন্ট্রি' : '📋 আমার এন্ট্রি']];
-  if (S.user.role === 'admin') a.push(['users', '👥 ইউজার ব্যবস্থাপনা']);
-  a.push(['password', '🔑 পাসওয়ার্ড পরিবর্তন']);
-  return a;
+function tabsHTML() {
+  const u = S.user;
+  const items = [['entries', '📋', isAll() ? t('allEntries') : t('myEntries')], ['search', '🔍', t('tabSearch')]];
+  if (u.role === 'admin') items.push(['users', '👥', t('tabUsers')], ['report', '📊', t('tabReport')]);
+  items.push(['password', '🔑', t('tabPw')]);
+  return `<nav class="tabs">${items.map(([v, i, l]) =>
+    `<button class="${S.view === v ? 'on' : ''}" data-act="view" data-id="${v}"><span class="ti">${i}</span>${l}</button>`).join('')}
+    <button class="out" data-act="logout"><span class="ti">🚪</span>${t('logout')}</button></nav>`;
 }
 function headerHTML() {
   const u = S.user;
-  return `<header><button class="ib" data-act="menu">☰</button>
-  <div class="ht"><div class="t1">মোবাইল নং আপডেট</div><div class="t2">${ROLE_DASH[u.role]}</div></div>
-  <button class="ib" data-act="menu">👤</button></header>
-  <div class="ov ${S.menu ? 'on' : ''}" data-act="menu"></div>
-  <nav class="drawer ${S.menu ? 'on' : ''}"><div class="dh"><b>${esc(u.name)}</b><div>${esc(u.mobile)} • ${ROLE_BN[u.role]}</div></div>
-  ${menuItems().map(([v, t]) => `<button class="${S.view === v ? 'on' : ''}" data-act="view" data-id="${v}">${t}</button>`).join('')}
-  <button data-act="logout">🚪 লগআউট</button></nav>`;
+  return `<header><img class="logo" src="logo.png" alt="logo">
+  <div class="ht"><div class="t1">${t('appName')}</div><div class="t2">${t('dash')[u.role] || ''}</div></div>
+  <button class="langbtn" data-act="lang">${t('lang')}</button>
+  <span style="font-size:13px;opacity:.9">${esc(u.name)}</span></header>`;
 }
 function viewHTML() {
   if (S.view === 'entries') return entriesView();
+  if (S.view === 'search') return searchView();
   if (S.view === 'users') return usersView();
+  if (S.view === 'report') return reportView();
   if (S.view === 'password') return passwordView();
-  return `<h2 class="sec">গ্রাহক অনুসন্ধান করুন (Search Consumer)</h2>
-  <div class="search"><input id="q" inputmode="numeric" placeholder="কনজিউমার আইডি লিখুন (Consumer ID)..." value="${esc(S.query)}" autocomplete="off"><span class="ico">🔍</span></div>
+  return '';
+}
+function setView(v) { S.view = v; render(); if (v === 'entries') loadEntries(); if (v === 'users') loadUsers(); if (v === 'report') { if (!S.entries) loadEntries(); else renderReport(); } }
+
+/* ===== হোম (Search view) ===== */
+function searchView() {
+  return `<h2 class="sec">${t('searchConsumer')}</h2>
+  <div class="search"><input id="q" inputmode="numeric" placeholder="${t('searchPh')}" value="${esc(S.query)}" autocomplete="off"><span class="ico">🔍</span></div>
   <div id="results"></div><div id="detail"></div>`;
 }
-function setView(v) {
-  S.view = v; S.menu = false; render();
-  if (v === 'entries') loadEntries();
-  if (v === 'users') loadUsers();
-}
-
-/* ===== হোম: সার্চ ও বিস্তারিত ===== */
 function bindHome() {
   $('#q').addEventListener('input', e => {
     S.query = e.target.value.trim(); S.selected = null; S.showForm = false; S.entryInfo = undefined;
@@ -164,13 +217,12 @@ function bindHome() {
 function renderResults() {
   const box = $('#results'); if (!box) return;
   if (S.selected || !S.query) { box.innerHTML = ''; return; }
-  if (!S.master.length) { box.innerHTML = '<p class="muted">ডেটা লোড হচ্ছে...</p>'; return; }
+  if (!S.master.length) { box.innerHTML = `<p class="muted">${t('loading')}</p>`; return; }
   const q = normDigits(S.query);
   let list = S.master.filter(m => m.id.includes(q));
   list.sort((a, b) => (b.id === q) - (a.id === q) || a.id.localeCompare(b.id));
   const total = list.length; list = list.slice(0, 30);
-  box.innerHTML = total ? list.map(m => `<div class="item" data-act="pick" data-id="${esc(m.id)}"><div><b>${esc(m.id)}</b><br><small>${esc(m.name)}</small></div><span>›</span></div>`).join('') +
-    (total > 30 ? `<p class="muted">আরও ${total - 30}টি আছে, আইডি আরও লিখুন</p>` : '') : '<p class="muted">কোনো গ্রাহক পাওয়া যায়নি</p>';
+  box.innerHTML = total ? list.map(m => `<div class="item" data-act="pick" data-id="${esc(m.id)}"><div><b>${esc(m.id)}</b><br><small>${esc(m.name)}</small></div><span>›</span></div>`).join('') : `<p class="muted">${t('noEntries')}</p>`;
 }
 
 async function pick(id) {
@@ -185,31 +237,31 @@ function renderDetail() {
   const m = S.masterMap.get(S.selected);
   if (!m) { box.innerHTML = ''; return; }
   const e = S.entryInfo;
-  let html = `<div class="card"><button class="link" data-act="back">← তালিকায় ফিরুন</button>
-  <h3>গ্রাহকের তথ্য (Consumer Details)</h3>
-  <p>কনজিউমার আইডি (Consumer ID): <b>${esc(m.id)}</b></p>
-  <p>নাম (Name): <b>${esc(m.name)}</b></p>
-  <p>মোবাইল নং (Mobile No.): <b>${esc(m.mobile || '—')}</b></p>`;
-  if (e === undefined) html += '<p class="muted">তথ্য যাচাই হচ্ছে...</p>';
+  let html = `<div class="card"><button class="link" data-act="back">${t('back')}</button>
+  <h3>${t('details')}</h3>
+  <p>${t('consumerId')}: <b>${esc(m.id)}</b></p>
+  <p>${t('name')}: <b>${esc(m.name)}</b></p>
+  <p>${t('mobileNoL')}: <b>${esc(m.mobile || '—')}</b></p>`;
+  if (e === undefined) html += `<p class="muted">${t('loading')}</p>`;
   else if (e && e.exists) {
-    html += `<hr><p>নতুন মোবাইল নং: <b>${esc(e.newMobile || 'গোপন')}</b></p>
-    <p>স্ট্যাটাস: ${badge(e.status)}</p>`;
-    if (e.enteredByName) html += `<p class="muted">এন্ট্রি করেছেন: ${esc(e.enteredByName)} • ${esc(e.enteredAt)}</p>`;
+    html += `<hr><p>${t('newMobileL')}: <b>${esc(e.newMobile || 'গোপন')}</b></p>
+    <p>${t('status')}: ${badge(e.status)}</p>`;
+    if (e.enteredByName) html += `<p class="muted">${t('enteredBy')}: ${esc(e.enteredByName)} • ${esc(e.enteredAt)}</p>`;
     if (!e.mine && canEnter()) html += '<p class="warn">এই গ্রাহকের নতুন নম্বর আগেই জমা হয়েছে।</p>';
     else if (canEnter()) html += '<p class="warn">⚠ একবার সংরক্ষণ করলে এডমিন ছাড়া এটি আর পরিবর্তন করা যাবে না।</p>';
   } else if (e && canEnter() && !S.showForm)
-    html += `<button class="btn" data-act="showForm">📲 নতুন মোবাইল নং সংযোগ</button>`;
-  if (S.user.role === 'admin' && e !== undefined)
-    html += `<button class="btn" style="background:#7c3aed" data-act="adminEdit" data-id="${esc(m.id)}">🛠 এডমিন: নম্বর/স্ট্যাটাস সেট করুন</button>`;
+    html += `<button class="btn" data-act="showForm">📲 ${t('newMobileL')}</button>`;
+  if (isAll() && e !== undefined)
+    html += `<button class="btn" style="background:#7c3aed" data-act="adminEdit" data-id="${esc(m.id)}">${S.user.role === 'admin' ? t('setEntry') : t('setStatus')}</button>`;
   html += '</div>';
   if (S.showForm && e && !e.exists && canEnter()) html += `<div class="card form">
-    <h3>মোবাইল নম্বর পরিবর্তন করুন</h3>
-    <p>বর্তমান মোবাইল নম্বর: <b>${esc(m.mobile || '—')}</b></p>
-    <input id="nm1" inputmode="numeric" maxlength="14" placeholder="নতুন মোবাইল নম্বর দিন (Enter New Mobile No.)">
-    <input id="nm2" inputmode="numeric" maxlength="14" placeholder="নতুন মোবাইল নম্বরটি নিশ্চিত করুন (Confirm New Mobile No.)">
+    <h3>${t('newMobileL')}</h3>
+    <p>${t('currentNo')}: <b>${esc(m.mobile || '—')}</b></p>
+    <input id="nm1" inputmode="numeric" maxlength="14" placeholder="${t('newMobileL')}">
+    <input id="nm2" inputmode="numeric" maxlength="14" placeholder="${t('newMobileL')} (Confirm)">
     <div class="warn">⚠ একবার সংরক্ষণ করলে এডমিন ছাড়া এটি আর পরিবর্তন করা যাবে না।</div>
-    <div class="btns"><button class="btn g" data-act="saveNew">সংরক্ষণ করুন (Save)</button>
-    <button class="btn r" data-act="cancelForm">বাতিল করুন (Cancel)</button></div></div>`;
+    <div class="btns"><button class="btn g" data-act="saveNew">${t('save')}</button>
+    <button class="btn r" data-act="cancelForm">${t('cancel')}</button></div></div>`;
   box.innerHTML = html;
 }
 async function saveNew() {
@@ -228,56 +280,70 @@ async function saveNew() {
   renderDetail();
 }
 
-/* ===== এন্ট্রি তালিকা ===== */
+/* ===== এন্ট্রি তালিকা (হোম পেজ) ===== */
 async function loadEntries(quiet) {
   try { S.entries = (await api('listEntries', {}, quiet)).entries; } catch (e) { toast(e.message, 'err'); }
   if (S.view === 'entries') renderEntries();
+  if (S.view === 'report' && S.entries) renderReport();
 }
 function entriesView() {
-  return `<h2 class="sec">${isAll() ? 'সব এন্ট্রি' : 'আমার এন্ট্রি'}</h2>
-  <input id="eq" placeholder="আইডি / নাম / মোবাইল দিয়ে খুঁজুন" value="${esc(S.eq)}">
-  <div class="chips">${['', ...STATUSES].map(s => `<button class="chip ${S.filter === s ? 'on' : ''}" data-act="filter" data-id="${esc(s)}">${s || 'সব'}</button>`).join('')}</div>
-  <div id="elist"><p class="muted">লোড হচ্ছে...</p></div>`;
+  return `<h2 class="sec">${isAll() ? t('allEntries') : t('myEntries')}</h2>
+  <input id="eq" placeholder="${t('searchPhList')}" value="${esc(S.eq)}">
+  <div class="chips">${['', ...STATUSES].map(s => `<button class="chip ${S.filter === s ? 'on' : ''}" data-act="filter" data-id="${esc(s)}">${s || t('all')}</button>`).join('')}</div>
+  <div id="elist"><p class="muted">${t('loading')}</p></div>`;
+}
+function sortedEntries() {
+  if (!S.entries) return [];
+  return S.entries.map((e, i) => ({ e, i }))
+    .sort((a, b) => (ST_ORDER[a.e.status] ?? 3) - (ST_ORDER[b.e.status] ?? 3) || b.i - a.i)
+    .map(x => x.e);
 }
 function renderEntries() {
   const box = $('#elist'); if (!box) return;
   const eq = $('#eq'); if (eq && !eq.dataset.b) { eq.dataset.b = 1; eq.addEventListener('input', e => { S.eq = e.target.value.trim(); renderEntries(); }); }
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.id === S.filter));
-  if (!S.entries) { box.innerHTML = '<p class="muted">লোড হচ্ছে...</p>'; return; }
+  if (!S.entries) { box.innerHTML = `<p class="muted">${t('loading')}</p>`; return; }
   const q = S.eq.toLowerCase();
-  const list = S.entries.filter(e => (!S.filter || e.status === S.filter) && (!q ||
-    (e.consumerId + ' ' + e.newMobile + ' ' + e.enteredByName + ' ' + ((S.masterMap.get(e.consumerId) || {}).name || '')).toLowerCase().includes(q)))
-    .slice().reverse();
-  box.innerHTML = `<p class="muted">মোট: ${list.length}টি</p>` + (list.map(e => {
+  const list = sortedEntries().filter(e => (!S.filter || e.status === S.filter) && (!q ||
+    (e.consumerId + ' ' + e.newMobile + ' ' + e.enteredByName + ' ' + ((S.masterMap.get(e.consumerId) || {}).name || '')).toLowerCase().includes(q)));
+  box.innerHTML = `<p class="muted">${t('total')}: ${list.length}</p>` + (list.map(e => {
     const m = S.masterMap.get(e.consumerId) || {};
     return `<div class="card"><div class="row"><b>${esc(e.consumerId)}</b>${badge(e.status)}</div>
     <p>${esc(m.name || '')}</p>
-    <p class="muted">পুরনো: ${esc(m.mobile || '—')} → নতুন: <b style="color:#111">${esc(e.newMobile)}</b></p>
-    ${isAll() ? `<p class="muted">এন্ট্রি: ${esc(e.enteredByName)} (${ROLE_BN[e.role] || ''}) • ${esc(e.enteredAt)}</p>` : `<p class="muted">${esc(e.enteredAt)}</p>`}
-    ${S.user.role === 'admin' ? `<button class="btn s" data-act="adminEdit" data-id="${esc(e.consumerId)}">✏ এডিট / স্ট্যাটাস</button>
-    <button class="btn s r" data-act="delEntry" data-id="${esc(e.consumerId)}">🗑 ডিলিট</button>` : ''}</div>`;
-  }).join('') || '<p class="muted">কোনো এন্ট্রি নেই</p>');
+    <p class="muted">${t('oldL')}: ${esc(m.mobile || '—')} → ${t('newL')}: <b style="color:#111">${esc(e.newMobile)}</b></p>
+    ${isAll() ? `<p class="muted">${t('enteredBy')}: ${esc(e.enteredByName)} (${t('role')[e.role] || ''}) • ${esc(e.enteredAt)}</p>` : `<p class="muted">${esc(e.enteredAt)}</p>`}
+    ${isAll() ? `<button class="btn s" style="background:#7c3aed" data-act="adminEdit" data-id="${esc(e.consumerId)}">${S.user.role === 'admin' ? t('setEntry') : t('setStatus')}</button>` : ''}
+    ${S.user.role === 'admin' ? `<button class="btn s r" data-act="delEntry" data-id="${esc(e.consumerId)}">🗑 ${t('del')}</button>` : ''}</div>`;
+  }).join('') || `<p class="muted">${t('noEntries')}</p>`);
 }
 
-/* ===== এডমিন: এন্ট্রি এডিট ===== */
+/* ===== অফিসার/এডমিন: এন্ট্রি এডিট ===== */
 function adminEdit(cid) {
   const m = S.masterMap.get(cid) || {};
   const e = (S.entries || []).find(x => x.consumerId === cid) || (S.entryInfo && S.selected === cid && S.entryInfo.exists ? S.entryInfo : null) || {};
-  modal(`<h3>এন্ট্রি সেট / এডিট</h3><p>আইডি: <b>${esc(cid)}</b> — ${esc(m.name || '')}</p>
-  <p class="muted">বর্তমান নম্বর: ${esc(m.mobile || '—')}</p>
-  <label>নতুন মোবাইল নং</label><input id="am" inputmode="numeric" value="${esc(e.newMobile || '')}">
-  <label>স্ট্যাটাস</label><select id="as">${STATUSES.map(s => `<option ${s === (e.status || 'Request Progress') ? 'selected' : ''}>${s}</option>`).join('')}</select>
-  <div class="btns"><button class="btn g" data-act="adminSave" data-id="${esc(cid)}">সংরক্ষণ</button><button class="btn r" data-act="closeModal">বাতিল</button></div>`);
+  const officer = S.user.role === 'officer';
+  modal(`<h3>${t('editEntry')}</h3><p>${t('consumerId')}: <b>${esc(cid)}</b> — ${esc(m.name || '')}</p>
+  <p class="muted">${t('currentNo')}: ${esc(m.mobile || '—')}</p>
+  <label>${t('newMobileL')}</label><input id="am" inputmode="numeric" value="${esc(e.newMobile || '')}" ${officer ? 'disabled' : ''}>
+  ${officer ? '<p class="muted">অফিসার শুধু স্ট্যাটাস পরিবর্তন করতে পারবেন।</p>' : ''}
+  <label>${t('statusL')}</label><select id="as">${STATUSES.map(s => `<option ${s === (e.status || 'Request Progress') ? 'selected' : ''}>${s}</option>`).join('')}</select>
+  <div class="btns"><button class="btn g" data-act="adminSave" data-id="${esc(cid)}">${t('save')}</button><button class="btn r" data-act="closeModal">${t('cancel')}</button></div>`);
 }
 async function adminSave(cid) {
-  const nm = normMobile($('#am').value);
-  if (!validMobile(nm)) return toast('সঠিক ১০ ডিজিটের মোবাইল নং দিন', 'err');
+  const officer = S.user.role === 'officer';
+  const prev = (S.entries || []).find(x => x.consumerId === cid) || (S.entryInfo && S.selected === cid && S.entryInfo.exists ? S.entryInfo : null) || {};
+  let nm;
+  if (officer) { nm = prev.newMobile || ''; if (!nm) return toast('এই এন্ট্রিতে নম্বর নেই, শুধু স্ট্যাটাস পরিবর্তন করা যাবে না', 'err'); }
+  else {
+    nm = normMobile($('#am').value);
+    if (!validMobile(nm)) return toast('সঠিক ১০ ডিজিটের মোবাইল নং দিন', 'err');
+  }
   try {
     await api('adminSaveEntry', { consumerId: cid, newMobile: nm, status: $('#as').value });
     closeModal(); toast('আপডেট হয়েছে ✔');
     S.entries = null;
-    if (S.view === 'entries') await loadEntries();
-    if (S.view === 'home' && S.selected === cid) { S.entryInfo = await api('getEntry', { consumerId: cid }, true); renderDetail(); }
+    if (S.view === 'entries' || S.view === 'report') await loadEntries();
+    if (S.view === 'search' && S.selected === cid) { S.entryInfo = await api('getEntry', { consumerId: cid }, true); renderDetail(); }
   } catch (e) { toast(e.message, 'err'); }
 }
 async function delEntry(cid) {
@@ -285,36 +351,74 @@ async function delEntry(cid) {
   try { await api('deleteEntry', { consumerId: cid }); toast('ডিলিট হয়েছে'); await loadEntries(); } catch (e) { toast(e.message, 'err'); }
 }
 
+/* ===== এডমিন: রিপোর্ট ট্যাব ===== */
+function reportView() {
+  return `<h2 class="sec">${t('report')} — ${t('adminUserDetails')}</h2>
+  <input id="rq" placeholder="${t('searchPhUser')}" value="${esc(S.rq)}">
+  <div id="rlist"><p class="muted">${t('loading')}</p></div>`;
+}
+function renderReport() {
+  const box = $('#rlist'); if (!box) return;
+  const rq = $('#rq'); if (rq && !rq.dataset.b) { rq.dataset.b = 1; rq.addEventListener('input', renderReport); }
+  if (!S.entries) { box.innerHTML = `<p class="muted">${t('loading')}</p>`; return; }
+  const q = (rq ? rq.value : S.rq).toLowerCase();
+  const users = (S.users || []).filter(u => (u.name + u.mobile).toLowerCase().includes(q));
+  const groups = {};
+  S.entries.forEach(e => {
+    const key = e.enteredByName || '—';
+    if (!groups[key]) groups[key] = { name: key, role: e.role, total: 0, approved: 0, pending: 0, problem: 0 };
+    const g = groups[key];
+    g.total++;
+    if (e.status === 'Approved') g.approved++;
+    else if (e.status === 'Server Problem') g.problem++;
+    else g.pending++;
+  });
+  let list = Object.values(groups).filter(g => g.name.toLowerCase().includes(q));
+  list.sort((a, b) => b.total - a.total);
+  const userCards = users.map(u => {
+    const g = groups[u.name];
+    return `<div class="card"><div class="row"><b>${esc(u.name)}</b><span class="badge ${u.active ? 'st-1' : 'st-2'}">${u.active ? t('active') : t('inactive')}</span></div>
+    <p class="muted">${esc(u.mobile)} • ${t('role')[u.role] || ''}</p>
+    ${g ? `<p>${t('updates')}: <b>${g.total}</b> • ✅ ${t('approved')}: <b>${g.approved}</b> • ⏳ ${t('requestProgress')}: <b>${g.pending}</b> • ⚠ ${t('serverProblem')}: <b>${g.problem}</b></p>`
+        : `<p class="muted">${t('updates')}: 0</p>`}</div>`;
+  }).join('');
+  const extra = list.filter(g => !users.some(u => u.name === g.name)).map(g =>
+    `<div class="card"><div class="row"><b>${esc(g.name)}</b><span class="badge st-n">${t('role')[g.role] || ''}</span></div>
+    <p>${t('updates')}: <b>${g.total}</b> • ✅ ${t('approved')}: <b>${g.approved}</b> • ⏳ ${t('requestProgress')}: <b>${g.pending}</b> • ⚠ ${t('serverProblem')}: <b>${g.problem}</b></p></div>`).join('');
+  box.innerHTML = userCards + extra || `<p class="muted">${t('noEntries')}</p>`;
+}
+
 /* ===== এডমিন: ইউজার ===== */
 async function loadUsers() {
   try { S.users = (await api('listUsers')).users; } catch (e) { toast(e.message, 'err'); }
   if (S.view === 'users') renderUsers();
+  if (S.view === 'report' && S.entries) renderReport();
 }
 function usersView() {
-  return `<div class="row"><h2 class="sec">ইউজার ব্যবস্থাপনা</h2><button class="btn s g" data-act="addUser">＋ নতুন ইউজার</button></div>
-  <input id="uq" placeholder="নাম বা মোবাইল দিয়ে খুঁজুন"><div id="ulist"></div>`;
+  return `<div class="row"><h2 class="sec">${t('users')}</h2><button class="btn s g" data-act="addUser">${t('newUser')}</button></div>
+  <input id="uq" placeholder="${t('searchPhUser')}" value="${esc(S.uq)}"><div id="ulist"></div>`;
 }
 function renderUsers() {
   const box = $('#ulist'); if (!box) return;
-  const uq = $('#uq'); if (uq && !uq.dataset.b) { uq.dataset.b = 1; uq.addEventListener('input', renderUsers); }
-  if (!S.users) { box.innerHTML = '<p class="muted">লোড হচ্ছে...</p>'; return; }
-  const q = (uq ? uq.value : '').toLowerCase();
+  const uq = $('#uq'); if (uq && !uq.dataset.b) { uq.dataset.b = 1; uq.addEventListener('input', e => { S.uq = e.target.value.trim(); renderUsers(); }); }
+  if (!S.users) { box.innerHTML = `<p class="muted">${t('loading')}</p>`; return; }
+  const q = (uq ? uq.value : S.uq).toLowerCase();
   box.innerHTML = S.users.filter(u => (u.name + u.mobile).toLowerCase().includes(q)).map(u => `<div class="card">
-  <div class="row"><b>${esc(u.name)}</b><span class="badge ${u.active ? 'st-1' : 'st-2'}">${u.active ? 'সক্রিয়' : 'নিষ্ক্রিয়'}</span></div>
-  <p class="muted">${esc(u.mobile)} • ${ROLE_BN[u.role]}</p>
-  <button class="btn s" data-act="editUser" data-id="${esc(u.mobile)}">✏ এডিট</button>
-  <button class="btn s" style="background:#d97706" data-act="resetPw" data-id="${esc(u.mobile)}">🔑 নতুন পাসওয়ার্ড</button>
-  ${u.mobile !== S.user.mobile ? `<button class="btn s r" data-act="delUser" data-id="${esc(u.mobile)}">🗑 ডিলিট</button>` : ''}</div>`).join('');
+  <div class="row"><b>${esc(u.name)}</b><span class="badge ${u.active ? 'st-1' : 'st-2'}">${u.active ? t('active') : t('inactive')}</span></div>
+  <p class="muted">${esc(u.mobile)} • ${t('role')[u.role] || ''}</p>
+  <button class="btn s" data-act="editUser" data-id="${esc(u.mobile)}">✏ ${t('edit')}</button>
+  <button class="btn s" style="background:#d97706" data-act="resetPw" data-id="${esc(u.mobile)}">${t('resetPw')}</button>
+  ${u.mobile !== S.user.mobile ? `<button class="btn s r" data-act="delUser" data-id="${esc(u.mobile)}">🗑 ${t('del')}</button>` : ''}</div>`).join('');
 }
 function userModal(u) {
   const n = !u;
-  modal(`<h3>${n ? 'নতুন ইউজার' : 'ইউজার এডিট'}</h3>
-  <label>নাম</label><input id="fn" value="${esc(u ? u.name : '')}">
-  <label>মোবাইল নং (১০ ডিজিট)</label><input id="fm" inputmode="numeric" placeholder="98XXXXXXXX" value="${esc(u ? u.mobile : '')}" ${n ? '' : 'disabled'}>
-  <label>রোল</label><select id="fr">${Object.keys(ROLE_BN).map(r => `<option value="${r}" ${u && u.role === r ? 'selected' : ''}>${ROLE_BN[r]}</option>`).join('')}</select>
-  ${n ? '<label>পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label><input id="fp" type="text">' : ''}
-  <label>স্ট্যাটাস</label><select id="fa"><option value="1">সক্রিয়</option><option value="0" ${u && !u.active ? 'selected' : ''}>নিষ্ক্রিয়</option></select>
-  <div class="btns"><button class="btn g" data-act="saveUser" data-id="${n ? 'new' : 'edit'}">সংরক্ষণ</button><button class="btn r" data-act="closeModal">বাতিল</button></div>`);
+  modal(`<h3>${n ? t('newUser') : t('userEdit')}</h3>
+  <label>${t('name')}</label><input id="fn" value="${esc(u ? u.name : '')}">
+  <label>${t('mobile')} (১০ ডিজিট)</label><input id="fm" inputmode="numeric" placeholder="98XXXXXXXX" value="${esc(u ? u.mobile : '')}" ${n ? '' : 'disabled'}>
+  <label>${t('roleL')}</label><select id="fr">${Object.keys(t('role')).map(r => `<option value="${r}" ${u && u.role === r ? 'selected' : ''}>${t('role')[r]}</option>`).join('')}</select>
+  ${n ? `<label>${t('password')} (কমপক্ষে ৬ অক্ষর)</label><input id="fp" type="text">` : ''}
+  <label>${t('statusL')}</label><select id="fa"><option value="1">${t('active')}</option><option value="0" ${u && !u.active ? 'selected' : ''}>${t('inactive')}</option></select>
+  <div class="btns"><button class="btn g" data-act="saveUser" data-id="${n ? 'new' : 'edit'}">${t('save')}</button><button class="btn r" data-act="closeModal">${t('cancel')}</button></div>`);
 }
 async function saveUser(mode) {
   const p = { isNew: mode === 'new', name: $('#fn').value, mobile: $('#fm').value, role: $('#fr').value, active: $('#fa').value === '1' };
@@ -333,27 +437,31 @@ async function delUser(mobile) {
 
 /* ===== পাসওয়ার্ড পরিবর্তন ===== */
 function passwordView() {
-  return `<h2 class="sec">পাসওয়ার্ড পরিবর্তন</h2><div class="card">
-  <label>পুরনো পাসওয়ার্ড</label><input id="p0" type="password">
-  <label>নতুন পাসওয়ার্ড</label><input id="p1" type="password">
-  <label>নতুন পাসওয়ার্ড (আবার)</label><input id="p2" type="password">
-  <button class="btn g" data-act="changePw">পরিবর্তন করুন</button></div>`;
+  return `<h2 class="sec">${t('changePwT')}</h2><div class="card">
+  <label>${t('oldPw')}</label><input id="p0" type="password">
+  <label>${t('newPw')}</label><input id="p1" type="password">
+  <label>${t('newPw2')}</label><input id="p2" type="password">
+  <button class="btn g" data-act="changePw">${t('changePwT')}</button></div>`;
 }
 async function changePw() {
   if ($('#p1').value !== $('#p2').value) return toast('নতুন পাসওয়ার্ড দুটি মিলছে না', 'err');
   try {
     const r = await api('changePassword', { oldPassword: $('#p0').value, newPassword: $('#p1').value });
     S.token = r.token; localStorage.setItem('token', r.token);
-    toast('পাসওয়ার্ড পরিবর্তন হয়েছে ✔'); setView('home');
+    toast('পাসওয়ার্ড পরিবর্তন হয়েছে ✔'); setView('entries');
   } catch (e) { toast(e.message, 'err'); }
 }
 
-/* ===== মডাল / লগইন / লগআউট ===== */
+/* ===== মডাল / লগইন / লগআউট / ভাষা ===== */
 function modal(html) { $('#modal').innerHTML = `<div class="mb" data-act="closeModal"></div><div class="mc">${html}</div>`; }
 function closeModal() { $('#modal').innerHTML = ''; }
 function doLogout(silent) {
-  S.token = null; S.user = null; S.entries = null; S.users = null; S.selected = null; S.query = ''; S.view = 'home'; S.menu = false;
+  S.token = null; S.user = null; S.entries = null; S.users = null; S.selected = null; S.query = ''; S.view = 'entries';
   localStorage.removeItem('token'); closeModal(); render();
+}
+function toggleLang() {
+  S.lang = S.lang === 'bn' ? 'en' : 'bn';
+  localStorage.setItem('lang', S.lang); render();
 }
 
 /* ===== ইভেন্ট ===== */
@@ -363,14 +471,14 @@ document.addEventListener('submit', async e => {
   try {
     const r = await api('login', { mobile: $('#lm').value, password: $('#lp').value });
     S.token = r.token; S.user = r.user; localStorage.setItem('token', r.token);
-    S.view = 'home'; render();
+    S.view = 'entries'; render();
   } catch (err) { toast(err.message, 'err'); }
 });
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const id = el.dataset.id;
   const H = {
-    menu: () => { S.menu = !S.menu; render(); },
+    lang: toggleLang,
     view: () => setView(id),
     logout: () => doLogout(),
     refresh: () => autoRefresh(true),
@@ -390,12 +498,13 @@ document.addEventListener('click', e => {
 
 /* ===== শুরু ===== */
 (async function boot() {
-  loadMaster().then(() => { if (S.user && S.view === 'home') { renderResults(); renderDetail(); } updateFooter(); })
+  loadMaster().then(() => { if (S.user) { if (S.view === 'search') { renderResults(); renderDetail(); } if (S.view === 'entries') renderEntries(); } updateFooter(); })
     .catch(() => toast('গ্রাহক ডেটা লোড করা যায়নি', 'err'));
   if (S.token) {
     try { S.user = (await api('me')).user; } catch (e) { S.token = null; localStorage.removeItem('token'); }
   }
   render();
+  if (S.user && S.view === 'entries') loadEntries();
   setInterval(() => autoRefresh(), CONFIG.REFRESH_MS);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) autoRefresh(); });
 })();
