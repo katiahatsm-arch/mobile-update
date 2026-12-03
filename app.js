@@ -1,7 +1,7 @@
 'use strict';
 const CONFIG = {
   CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQiiIF--V0XK3F4_6m8VWC3v2KbxtRqJiuhFVQT7R6YVsqcuY6aK-_4QWPQYAdRBCL3H6fGRsxW_mLd/pub?gid=0&single=true&output=csv',
-  API_URL: 'https://script.google.com/macros/s/AKfycbyrruCdUafFs88s-a3WfYW_e1h8-Eg3yVHYbgx9ESsll8G44cc8-zA_78b26chZzhPGFg/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbxgdT7GQDeATNpsTnwPVXenLES-Daxe92IfTMuXkvvBRcJWz96-41I7U7sdHMkC99hCGg/exec',
   REFRESH_MS: 120000
 };
 const STATUSES = ['Request Progress', 'Server Problem', 'Approved'];
