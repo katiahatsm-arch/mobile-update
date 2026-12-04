@@ -1,7 +1,7 @@
 /* ===== কনফিগ ===== */
 const CONFIG = {
   CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQiiIF--V0XK3F4_6m8VWC3v2KbxtRqJiuhFVQT7R6YVsqcuY6aK-_4QWPQYAdRBCL3H6fGRsxW_mLd/pub?gid=0&single=true&output=csv',
-  API_URL: 'https://script.google.com/macros/s/AKfycbyMByX74kxhXzY0j4aR9sG66O5DWqTXxg1LOKOY1ELAGgrFEhso92VqTG3OvvJOkmvGtw/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbygO2RDJxSHGxHQcHcIyCzPc2pfxNNKP9bKkA_xqmwZNMJYCryCTqBIyDo4DBuDc_22_w/exec',
   REFRESH_MS: 120000 // প্রতি ২ মিনিটে অটো রিফ্রেশ
 };
 const STATUSES = ['Request Progress', 'Approved', 'Server Problem'];
@@ -247,14 +247,17 @@ function renderDetail() {
     html += `<hr><p>${t('newMobileL')}: <b>${esc(e.newMobile || 'গোপন')}</b></p>
     <p>${t('status')}: ${badge(e.status)}</p>`;
     if (e.enteredByName) html += `<p class="muted">${t('enteredBy')}: ${esc(e.enteredByName)} • ${esc(e.enteredAt)}</p>`;
-    if (!e.mine && canEnter()) html += '<p class="warn">এই গ্রাহকের নতুন নম্বর আগেই জমা হয়েছে।</p>';
-    else if (canEnter()) html += '<p class="warn">⚠ একবার সংরক্ষণ করলে এডমিন ছাড়া এটি আর পরিবর্তন করা যাবে না।</p>';
-  } else if (e && canEnter() && !S.showForm)
+    if (!e.mine && canEnter() && e.pending) html += '<p class="warn">এই গ্রাহকের নতুন নম্বর আগেই জমা হয়েছে।</p>';
+    else if (canEnter() && e.pending) html += '<p class="warn">⚠ Approved হওয়ার পর আবার নতুন নম্বর দেওয়া যাবে।</p>';
+    if (canEnter() && !e.pending && !S.showForm) html += `<button class="btn" data-act="showForm">📲 ${t('newMobileL')}</button>`;
+    if (e.history && e.history.length) html += `<p style="margin:10px 0 2px"><b>আগের রেকর্ড (${e.history.length}):</b></p>` +
+      e.history.slice().reverse().map(h => `<div class="item" style="cursor:default"><div><small>${esc(h.enteredAt)} • ${esc(h.enteredByName || '')}</small><br><b>${esc(h.newMobile || '—')}</b></div>${badge(h.status)}</div>`).join('');
+  } else if (e && canEnter() && !S.showForm && !e.pending)
     html += `<button class="btn" data-act="showForm">📲 ${t('newMobileL')}</button>`;
   if (isAll() && e !== undefined)
     html += `<button class="btn" style="background:#7c3aed" data-act="adminEdit" data-id="${esc(m.id)}">${S.user.role === 'admin' ? t('setEntry') : t('setStatus')}</button>`;
   html += '</div>';
-  if (S.showForm && e && !e.exists && canEnter()) html += `<div class="card form">
+  if (S.showForm && e && !e.pending && canEnter()) html += `<div class="card form">
     <h3>${t('newMobileL')}</h3>
     <p>${t('currentNo')}: <b>${esc(m.mobile || '—')}</b></p>
     <input id="nm1" inputmode="numeric" maxlength="14" placeholder="${t('newMobileL')}">
