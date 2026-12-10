@@ -1,7 +1,7 @@
 /* ===== কনফিগ ===== */
 const CONFIG = {
   CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQiiIF--V0XK3F4_6m8VWC3v2KbxtRqJiuhFVQT7R6YVsqcuY6aK-_4QWPQYAdRBCL3H6fGRsxW_mLd/pub?gid=0&single=true&output=csv',
-  API_URL: 'https://script.google.com/macros/s/AKfycbxCmpyNmJ1WSbuer_zg2olsGuTS971YNn8GbJX-4qtL99VD0R3ViK1XIEMGw5ZLUq6E1g/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbx1mji8cf_RZNMmGVGJhik9cDK8zBa9kXxTkLBNsRAjnSXyHZC9xMVVLk-SNgpWkVe-tQ/exec',
   REFRESH_MS: 120000 // প্রতি ২ মিনিটে অটো রিফ্রেশ
 };
 const STATUSES = ['Request Progress', 'Approved', 'Server Problem'];
@@ -313,8 +313,8 @@ function renderEntries() {
   box.innerHTML = `<p class="muted">${t('total')}: ${list.length}</p>` + (list.map(e => {
     const m = S.masterMap.get(e.consumerId) || {};
     return `<div class="card"><div class="row"><b>${esc(e.consumerId)}</b>${badge(e.status)}</div>
-    <p>${esc(m.name || '')}</p>
-    <p class="muted">${t('oldL')}: ${esc(m.mobile || '—')} → ${t('newL')}: <b style="color:#111">${esc(e.newMobile)}</b></p>
+    <p>${esc(e.name || m.name || '')}</p>
+    <p class="muted">${t('oldL')}: ${esc(e.oldMobile || m.mobile || '—')} → ${t('newL')}: <b style="color:#111">${esc(e.newMobile)}</b></p>
     ${isAll() ? `<p class="muted">${t('enteredBy')}: ${esc(e.enteredByName)} (${t('role')[e.role] || ''}) • ${esc(e.enteredAt)}</p>` : `<p class="muted">${esc(e.enteredAt)}</p>`}
     ${isAll() ? `<button class="btn s" style="background:#7c3aed" data-act="adminEdit" data-id="${esc(e.consumerId)}">${S.user.role === 'admin' ? t('setEntry') : t('setStatus')}</button>` : ''}
     ${S.user.role === 'admin' ? `<button class="btn s r" data-act="delEntry" data-id="${esc(e.consumerId)}">🗑 ${t('del')}</button>` : ''}</div>`;
@@ -361,43 +361,67 @@ function reportView() {
   return `<h2 class="sec">${t('report')} — ${t('adminUserDetails')}</h2>
   <label>ইউজার ফিল্টার (User Filter)</label>
   <select id="ruf"><option value="">${t('all')} ইউজার</option>${users.map(u => `<option value="${esc(u.mobile)}">${esc(u.name)} (${esc(u.mobile)})</option>`).join('')}</select>
-  <div class="btns"><button class="btn g" data-act="pdfUsers">📄 PDF: ইউজার wise details</button>
-  <button class="btn" style="background:#7c3aed" data-act="pdfUpdates">📄 PDF: ইউজার wise Mobile No আপডেট details</button></div>
+  <label>রোল ফিল্টার (Role Filter)</label>
+  <select id="rrf"><option value="">${t('all')} রোল</option>${Object.keys(t('role')).map(r => `<option value="${r}">${t('role')[r]}</option>`).join('')}</select>
+  <label>ফরম্যাট (Format)</label>
+  <select id="rff"><option value="pdf">PDF</option><option value="excel">Excel</option></select>
+  <label>পেজ সাইজ: A4 — কোন দিকে? (Page Orientation)</label>
+  <select id="ror"><option value="portrait">Portrait (লম্বালম্বি)</option><option value="landscape">Landscape (আড়াআড়ি)</option></select>
+  <div class="btns"><button class="btn g" data-act="pdfUsers">📄 রিপোর্ট: ইউজার wise details</button>
+  <button class="btn" style="background:#7c3aed" data-act="pdfUpdates">📄 রিপোর্ট: ইউজার wise Mobile No আপডেট details</button></div>
   <input id="rq" placeholder="${t('searchPhUser')}" value="${esc(S.rq)}" style="margin-top:12px">
   <div id="rlist"><p class="muted">${t('loading')}</p></div>`;
 }
-/* PDF রিপোর্ট: ব্রাউজারের প্রিন্ট উইন্ডো (Destination: Save as PDF) */
-function pdfDoc(title, bodyHtml) {
+/* PDF রিপোর্ট: ব্রাউজারের প্রিন্ট উইন্ডো (Destination: Save as PDF), A4 Portrait/Landscape */
+function pdfDoc(title, bodyHtml, orient) {
   const w = window.open('', '_blank');
   if (!w) { toast('পপ-আপ ব্লক হয়েছে, পপ-আপ অনুমতি দিন', 'err'); return; }
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
-  <style>body{font-family:'Noto Sans Bengali',system-ui,sans-serif;padding:18px;font-size:13px}
-  h2{color:#0f4c98;margin:0 0 4px}p.mut{color:#666;font-size:11.5px;margin:0 0 14px}
-  table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:6px 8px;text-align:left}
-  th{background:#eaf2fc}small{color:#666}</style></head><body>
+  <style>@page{size:A4 ${orient === 'landscape' ? 'landscape' : 'portrait'};margin:12mm}
+  body{font-family:'Noto Sans Bengali',system-ui,sans-serif;padding:0;font-size:12px}
+  h2{color:#0f4c98;margin:0 0 4px}p.mut{color:#666;font-size:11px;margin:0 0 12px}
+  table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:5px 7px;text-align:left}
+  th{background:#eaf2fc}</style></head><body>
   <h2>${esc(title)}</h2><p class="mut">তৈরি: ${new Date().toLocaleString('bn-IN')} • মোবাইল নং আপডেট সিস্টেম</p>
   ${bodyHtml}</body></html>`);
   w.document.close();
   setTimeout(() => { w.focus(); w.print(); }, 400);
 }
-function generatePdf(kind) {
+/* Excel রিপোর্ট: .xls ফাইল ডাউনলোড */
+function downloadExcel(title, tableHtml, fname) {
+  const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><h3>${esc(title)}</h3><table border="1">${tableHtml}</table></body></html>`;
+  const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Excel ফাইল ডাউনলোড হয়েছে ✔');
+}
+function generateReport(kind) {
   if (!S.entries) { toast('ডেটা লোড হচ্ছে, একটু পরে চেষ্টা করুন', 'err'); return; }
-  const sel = $('#ruf'); const mob = sel ? sel.value : '';
-  const users = (S.users || []).filter(u => !mob || u.mobile === mob);
-  const entries = (S.entries || []).filter(e => !mob || e.enteredBy === mob);
+  const mob = $('#ruf') ? $('#ruf').value : '';
+  const role = $('#rrf') ? $('#rrf').value : '';
+  const fmt = $('#rff') ? $('#rff').value : 'pdf';
+  const orient = $('#ror') ? $('#ror').value : 'portrait';
+  const users = (S.users || []).filter(u => (!mob || u.mobile === mob) && (!role || u.role === role));
+  const entries = (S.entries || []).filter(e => (!mob || e.enteredBy === mob) && (!role || e.role === role));
   const who = mob ? (S.users.find(u => u.mobile === mob) || {}).name : '';
+  const roleN = role ? t('role')[role] : '';
+  const title = (kind === 'users' ? 'ইউজার wise details' : 'ইউজার wise Mobile No আপডেট details') +
+    (who ? ' — ' + who : '') + (roleN ? ' (' + roleN + ')');
+  let table;
   if (kind === 'users') {
-    const cnt = name => { const g = entries.filter(e => e.enteredByName === name); return g.length + '|' + g.filter(e => e.status === 'Approved').length + '|' + g.filter(e => e.status === 'Request Progress').length + '|' + g.filter(e => e.status === 'Server Problem').length; };
-    const rows = users.map(u => { const c = cnt(u.name).split('|');
-      return `<tr><td>${esc(u.name)}</td><td>${esc(u.mobile)}</td><td>${esc(u.email || '—')}</td><td>${esc(t('role')[u.role] || u.role)}</td><td>${u.active ? t('active') : t('inactive')}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td><td>${c[3]}</td></tr>`; }).join('');
-    pdfDoc('ইউজার wise details' + (who ? ' — ' + who : ''),
-      `<table><tr><th>নাম</th><th>মোবাইল</th><th>ইমেইল</th><th>রোল</th><th>স্ট্যাটাস</th><th>মোট আপডেট</th><th>Approved</th><th>Request Progress</th><th>Server Problem</th></tr>${rows}</table>`);
+    const cnt = name => { const g = entries.filter(e => e.enteredByName === name); return [g.length, g.filter(e => e.status === 'Approved').length, g.filter(e => e.status === 'Request Progress').length, g.filter(e => e.status === 'Server Problem').length]; };
+    table = `<tr><th>নাম</th><th>মোবাইল</th><th>ইমেইল</th><th>রোল</th><th>স্ট্যাটাস</th><th>মোট আপডেট</th><th>Approved</th><th>Request Progress</th><th>Server Problem</th></tr>` +
+      users.map(u => { const c = cnt(u.name);
+        return `<tr><td>${esc(u.name)}</td><td>${esc(u.mobile)}</td><td>${esc(u.email || '—')}</td><td>${esc(t('role')[u.role] || u.role)}</td><td>${u.active ? t('active') : t('inactive')}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td><td>${c[3]}</td></tr>`; }).join('');
   } else {
-    const rows = entries.map(e => { const m = S.masterMap.get(e.consumerId) || {};
-      return `<tr><td>${esc(e.enteredAt)}</td><td>${esc(e.enteredByName)}</td><td>${esc(e.consumerId)}</td><td>${esc(m.name || '')}</td><td>${esc(m.mobile || '—')}</td><td>${esc(e.newMobile)}</td><td>${esc(e.status)}</td><td>${esc(e.updatedAt || '—')}${e.updatedBy ? ' (' + esc(e.updatedBy) + ')' : ''}</td></tr>`; }).join('');
-    pdfDoc('ইউজার wise Mobile No আপডেট details' + (who ? ' — ' + who : ''),
-      `<table><tr><th>তারিখ</th><th>এন্ট্রি করেছেন</th><th>Consumer ID</th><th>গ্রাহকের নাম</th><th>পুরনো নং</th><th>নতুন নং</th><th>স্ট্যাটাস</th><th>শেষ আপডেট</th></tr>${rows || '<tr><td colspan="8">কোনো এন্ট্রি নেই</td></tr>'}</table>`);
+    table = `<tr><th>তারিখ</th><th>এন্ট্রি করেছেন</th><th>রোল</th><th>Consumer ID</th><th>গ্রাহকের নাম</th><th>পুরনো নং</th><th>নতুন নং</th><th>স্ট্যাটাস</th><th>শেষ আপডেট</th></tr>` +
+      (entries.map(e => { const m = S.masterMap.get(e.consumerId) || {};
+        return `<tr><td>${esc(e.enteredAt)}</td><td>${esc(e.enteredByName)}</td><td>${esc(t('role')[e.role] || e.role || '')}</td><td>${esc(e.consumerId)}</td><td>${esc(e.name || m.name || '')}</td><td>${esc(e.oldMobile || m.mobile || '—')}</td><td>${esc(e.newMobile)}</td><td>${esc(e.status)}</td><td>${esc(e.updatedAt || '—')}${e.updatedBy ? ' (' + esc(e.updatedBy) + ')' : ''}</td></tr>`; }).join('') || '<tr><td colspan="9">কোনো এন্ট্রি নেই</td></tr>');
   }
+  if (fmt === 'excel') downloadExcel(title, table, (kind === 'users' ? 'user-details' : 'mobile-update-details') + '.xls');
+  else pdfDoc(title, `<table>${table}</table>`, orient);
 }
 function renderReport() {
   const box = $('#rlist'); if (!box) return;
@@ -531,7 +555,7 @@ document.addEventListener('click', e => {
     cancelForm: () => { S.showForm = false; renderDetail(); },
     saveNew, filter: () => { S.filter = id; renderEntries(); },
     adminEdit: () => adminEdit(id), adminSave: () => adminSave(id), delEntry: () => delEntry(id),
-    pdfUsers: () => generatePdf('users'), pdfUpdates: () => generatePdf('updates'),
+    pdfUsers: () => generateReport('users'), pdfUpdates: () => generateReport('updates'),
     addUser: () => userModal(null),
     editUser: () => userModal(S.users.find(u => u.mobile === id)),
     saveUser: () => saveUser(id), resetPw: () => resetPw(id), delUser: () => delUser(id),
