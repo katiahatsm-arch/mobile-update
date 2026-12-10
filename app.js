@@ -1,7 +1,7 @@
 /* ===== কনফিগ ===== */
 const CONFIG = {
   CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQiiIF--V0XK3F4_6m8VWC3v2KbxtRqJiuhFVQT7R6YVsqcuY6aK-_4QWPQYAdRBCL3H6fGRsxW_mLd/pub?gid=0&single=true&output=csv',
-  API_URL: 'https://script.google.com/macros/s/AKfycbygO2RDJxSHGxHQcHcIyCzPc2pfxNNKP9bKkA_xqmwZNMJYCryCTqBIyDo4DBuDc_22_w/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbxCmpyNmJ1WSbuer_zg2olsGuTS971YNn8GbJX-4qtL99VD0R3ViK1XIEMGw5ZLUq6E1g/exec',
   REFRESH_MS: 120000 // প্রতি ২ মিনিটে অটো রিফ্রেশ
 };
 const STATUSES = ['Request Progress', 'Approved', 'Server Problem'];
@@ -59,10 +59,11 @@ const S = {
   token: localStorage.getItem('token'), user: null,
   lang: localStorage.getItem('lang') || 'bn',
   master: [], masterMap: new Map(), loadedAt: null,
-  view: 'entries',
+  view: 'search',
   query: '', selected: null, entryInfo: undefined, showForm: false,
   entries: null, users: null, filter: '', eq: '', uq: '', rq: ''
 };
+const HOME = 'search'; // লগইনের পর Search Consumer পেজই হোম
 const t = k => (I18N[S.lang] && I18N[S.lang][k]) || I18N.bn[k] || k;
 
 /* ===== ছোট হেল্পার ===== */
@@ -177,7 +178,7 @@ function loginView() {
 }
 function tabsHTML() {
   const u = S.user;
-  const items = [['entries', '📋', isAll() ? t('allEntries') : t('myEntries')], ['search', '🔍', t('tabSearch')]];
+  const items = [['search', '🔍', t('tabSearch')], ['entries', '📋', isAll() ? t('allEntries') : t('myEntries')]];
   if (u.role === 'admin') items.push(['users', '👥', t('tabUsers')], ['report', '📊', t('tabReport')]);
   items.push(['password', '🔑', t('tabPw')]);
   return `<nav class="tabs">${items.map(([v, i, l]) =>
@@ -356,9 +357,47 @@ async function delEntry(cid) {
 
 /* ===== এডমিন: রিপোর্ট ট্যাব ===== */
 function reportView() {
+  const users = S.users || [];
   return `<h2 class="sec">${t('report')} — ${t('adminUserDetails')}</h2>
-  <input id="rq" placeholder="${t('searchPhUser')}" value="${esc(S.rq)}">
+  <label>ইউজার ফিল্টার (User Filter)</label>
+  <select id="ruf"><option value="">${t('all')} ইউজার</option>${users.map(u => `<option value="${esc(u.mobile)}">${esc(u.name)} (${esc(u.mobile)})</option>`).join('')}</select>
+  <div class="btns"><button class="btn g" data-act="pdfUsers">📄 PDF: ইউজার wise details</button>
+  <button class="btn" style="background:#7c3aed" data-act="pdfUpdates">📄 PDF: ইউজার wise Mobile No আপডেট details</button></div>
+  <input id="rq" placeholder="${t('searchPhUser')}" value="${esc(S.rq)}" style="margin-top:12px">
   <div id="rlist"><p class="muted">${t('loading')}</p></div>`;
+}
+/* PDF রিপোর্ট: ব্রাউজারের প্রিন্ট উইন্ডো (Destination: Save as PDF) */
+function pdfDoc(title, bodyHtml) {
+  const w = window.open('', '_blank');
+  if (!w) { toast('পপ-আপ ব্লক হয়েছে, পপ-আপ অনুমতি দিন', 'err'); return; }
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
+  <style>body{font-family:'Noto Sans Bengali',system-ui,sans-serif;padding:18px;font-size:13px}
+  h2{color:#0f4c98;margin:0 0 4px}p.mut{color:#666;font-size:11.5px;margin:0 0 14px}
+  table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:6px 8px;text-align:left}
+  th{background:#eaf2fc}small{color:#666}</style></head><body>
+  <h2>${esc(title)}</h2><p class="mut">তৈরি: ${new Date().toLocaleString('bn-IN')} • মোবাইল নং আপডেট সিস্টেম</p>
+  ${bodyHtml}</body></html>`);
+  w.document.close();
+  setTimeout(() => { w.focus(); w.print(); }, 400);
+}
+function generatePdf(kind) {
+  if (!S.entries) { toast('ডেটা লোড হচ্ছে, একটু পরে চেষ্টা করুন', 'err'); return; }
+  const sel = $('#ruf'); const mob = sel ? sel.value : '';
+  const users = (S.users || []).filter(u => !mob || u.mobile === mob);
+  const entries = (S.entries || []).filter(e => !mob || e.enteredBy === mob);
+  const who = mob ? (S.users.find(u => u.mobile === mob) || {}).name : '';
+  if (kind === 'users') {
+    const cnt = name => { const g = entries.filter(e => e.enteredByName === name); return g.length + '|' + g.filter(e => e.status === 'Approved').length + '|' + g.filter(e => e.status === 'Request Progress').length + '|' + g.filter(e => e.status === 'Server Problem').length; };
+    const rows = users.map(u => { const c = cnt(u.name).split('|');
+      return `<tr><td>${esc(u.name)}</td><td>${esc(u.mobile)}</td><td>${esc(u.email || '—')}</td><td>${esc(t('role')[u.role] || u.role)}</td><td>${u.active ? t('active') : t('inactive')}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td><td>${c[3]}</td></tr>`; }).join('');
+    pdfDoc('ইউজার wise details' + (who ? ' — ' + who : ''),
+      `<table><tr><th>নাম</th><th>মোবাইল</th><th>ইমেইল</th><th>রোল</th><th>স্ট্যাটাস</th><th>মোট আপডেট</th><th>Approved</th><th>Request Progress</th><th>Server Problem</th></tr>${rows}</table>`);
+  } else {
+    const rows = entries.map(e => { const m = S.masterMap.get(e.consumerId) || {};
+      return `<tr><td>${esc(e.enteredAt)}</td><td>${esc(e.enteredByName)}</td><td>${esc(e.consumerId)}</td><td>${esc(m.name || '')}</td><td>${esc(m.mobile || '—')}</td><td>${esc(e.newMobile)}</td><td>${esc(e.status)}</td><td>${esc(e.updatedAt || '—')}${e.updatedBy ? ' (' + esc(e.updatedBy) + ')' : ''}</td></tr>`; }).join('');
+    pdfDoc('ইউজার wise Mobile No আপডেট details' + (who ? ' — ' + who : ''),
+      `<table><tr><th>তারিখ</th><th>এন্ট্রি করেছেন</th><th>Consumer ID</th><th>গ্রাহকের নাম</th><th>পুরনো নং</th><th>নতুন নং</th><th>স্ট্যাটাস</th><th>শেষ আপডেট</th></tr>${rows || '<tr><td colspan="8">কোনো এন্ট্রি নেই</td></tr>'}</table>`);
+  }
 }
 function renderReport() {
   const box = $('#rlist'); if (!box) return;
@@ -418,13 +457,14 @@ function userModal(u) {
   modal(`<h3>${n ? t('newUser') : t('userEdit')}</h3>
   <label>${t('name')}</label><input id="fn" value="${esc(u ? u.name : '')}">
   <label>${t('mobile')} (১০ ডিজিট)</label><input id="fm" inputmode="numeric" placeholder="98XXXXXXXX" value="${esc(u ? u.mobile : '')}" ${n ? '' : 'disabled'}>
+  <label>Email (Approved মেইল পাঠানোর জন্য)</label><input id="fe" type="email" placeholder="user@gmail.com" value="${esc(u ? (u.email || '') : '')}">
   <label>${t('roleL')}</label><select id="fr">${Object.keys(t('role')).map(r => `<option value="${r}" ${u && u.role === r ? 'selected' : ''}>${t('role')[r]}</option>`).join('')}</select>
   ${n ? `<label>${t('password')} (কমপক্ষে ৬ অক্ষর)</label><input id="fp" type="text">` : ''}
   <label>${t('statusL')}</label><select id="fa"><option value="1">${t('active')}</option><option value="0" ${u && !u.active ? 'selected' : ''}>${t('inactive')}</option></select>
   <div class="btns"><button class="btn g" data-act="saveUser" data-id="${n ? 'new' : 'edit'}">${t('save')}</button><button class="btn r" data-act="closeModal">${t('cancel')}</button></div>`);
 }
 async function saveUser(mode) {
-  const p = { isNew: mode === 'new', name: $('#fn').value, mobile: $('#fm').value, role: $('#fr').value, active: $('#fa').value === '1' };
+  const p = { isNew: mode === 'new', name: $('#fn').value, mobile: $('#fm').value, email: ($('#fe') ? $('#fe').value : '').trim(), role: $('#fr').value, active: $('#fa').value === '1' };
   if (p.isNew) p.password = $('#fp').value;
   try { await api('saveUser', p); closeModal(); toast('সংরক্ষিত হয়েছে ✔'); loadUsers(); } catch (e) { toast(e.message, 'err'); }
 }
@@ -451,7 +491,7 @@ async function changePw() {
   try {
     const r = await api('changePassword', { oldPassword: $('#p0').value, newPassword: $('#p1').value });
     S.token = r.token; localStorage.setItem('token', r.token);
-    toast('পাসওয়ার্ড পরিবর্তন হয়েছে ✔'); setView('entries');
+    toast('পাসওয়ার্ড পরিবর্তন হয়েছে ✔'); setView(HOME);
   } catch (e) { toast(e.message, 'err'); }
 }
 
@@ -459,7 +499,7 @@ async function changePw() {
 function modal(html) { $('#modal').innerHTML = `<div class="mb" data-act="closeModal"></div><div class="mc">${html}</div>`; }
 function closeModal() { $('#modal').innerHTML = ''; }
 function doLogout(silent) {
-  S.token = null; S.user = null; S.entries = null; S.users = null; S.selected = null; S.query = ''; S.view = 'entries';
+  S.token = null; S.user = null; S.entries = null; S.users = null; S.selected = null; S.query = ''; S.view = HOME;
   localStorage.removeItem('token'); closeModal(); render();
 }
 function toggleLang() {
@@ -474,7 +514,7 @@ document.addEventListener('submit', async e => {
   try {
     const r = await api('login', { mobile: $('#lm').value, password: $('#lp').value });
     S.token = r.token; S.user = r.user; localStorage.setItem('token', r.token);
-    S.view = 'entries'; render();
+    S.view = HOME; render();
   } catch (err) { toast(err.message, 'err'); }
 });
 document.addEventListener('click', e => {
@@ -491,6 +531,7 @@ document.addEventListener('click', e => {
     cancelForm: () => { S.showForm = false; renderDetail(); },
     saveNew, filter: () => { S.filter = id; renderEntries(); },
     adminEdit: () => adminEdit(id), adminSave: () => adminSave(id), delEntry: () => delEntry(id),
+    pdfUsers: () => generatePdf('users'), pdfUpdates: () => generatePdf('updates'),
     addUser: () => userModal(null),
     editUser: () => userModal(S.users.find(u => u.mobile === id)),
     saveUser: () => saveUser(id), resetPw: () => resetPw(id), delUser: () => delUser(id),
