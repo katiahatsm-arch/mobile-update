@@ -1,7 +1,12 @@
 /* ===== কনফিগ ===== */
+/* সাদা স্ক্রিনের বদলে error দেখায় — ডিবাগের জন্য */
+window.addEventListener('error', function (ev) {
+  var el = document.getElementById('app');
+  if (el && !el.innerHTML.trim()) el.innerHTML = '<div style="padding:30px;color:#b91c1c;font-family:sans-serif;white-space:pre-wrap">স্ক্রিপ্ট সমস্যা: ' + (ev.message || 'unknown') + '</div>';
+});
 const CONFIG = {
   CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQiiIF--V0XK3F4_6m8VWC3v2KbxtRqJiuhFVQT7R6YVsqcuY6aK-_4QWPQYAdRBCL3H6fGRsxW_mLd/pub?gid=0&single=true&output=csv',
-  API_URL: 'https://script.google.com/macros/s/AKfycbx1mji8cf_RZNMmGVGJhik9cDK8zBa9kXxTkLBNsRAjnSXyHZC9xMVVLk-SNgpWkVe-tQ/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbxaux9MhK-mKshh3S8Pia4wNZPvpn--G2p0DPdBXwpKC2lN5B5z8TMs7p29fzvC2psx7A/exec',
   REFRESH_MS: 120000 // প্রতি ২ মিনিটে অটো রিফ্রেশ
 };
 const STATUSES = ['Request Progress', 'Approved', 'Server Problem'];
@@ -407,8 +412,9 @@ function generateReport(kind) {
   const entries = (S.entries || []).filter(e => (!mob || e.enteredBy === mob) && (!role || e.role === role));
   const who = mob ? (S.users.find(u => u.mobile === mob) || {}).name : '';
   const roleN = role ? t('role')[role] : '';
-  const title = (kind === 'users' ? 'ইউজার wise details' : 'ইউজার wise Mobile No আপডেট details') +
-    (who ? ' — ' + who : '') + (roleN ? ' (' + roleN + ')');
+  let title = kind === 'users' ? 'ইউজার wise details' : 'ইউজার wise Mobile No আপডেট details';
+  if (who) title += ' — ' + who;
+  if (roleN) title += ' (' + roleN + ')';
   let table;
   if (kind === 'users') {
     const cnt = name => { const g = entries.filter(e => e.enteredByName === name); return [g.length, g.filter(e => e.status === 'Approved').length, g.filter(e => e.status === 'Request Progress').length, g.filter(e => e.status === 'Server Problem').length]; };
